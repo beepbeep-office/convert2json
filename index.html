@@ -1,0 +1,254 @@
+<Convertisseur Json>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convertisseur Email → JSON - Conflict Check</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-blue-50 min-h-screen p-8">
+    <div class="max-w-4xl mx-auto">
+        <!-- Header -->
+        <div class="bg-white rounded-xl shadow-2xl p-8 mb-6 border-t-4 border-blue-600">
+            <h1 class="text-3xl font-black text-slate-800 mb-2">📧 → 📄 Convertisseur Email vers JSON</h1>
+            <p class="text-slate-600 text-sm">Outil de récupération des signatures depuis les emails reçus</p>
+        </div>
+
+        <!-- Instructions -->
+        <div class="bg-blue-50 border-l-4 border-blue-500 p-6 mb-6 rounded-lg">
+            <h2 class="font-bold text-blue-900 mb-3 flex items-center gap-2">
+                <span class="text-xl">ℹ️</span> Mode d'emploi
+            </h2>
+            <ol class="text-sm text-blue-800 space-y-2 list-decimal list-inside">
+                <li><strong>Ouvrez l'email</strong> de l'associé qui contient la signature</li>
+                <li><strong>Copiez TOUT le contenu</strong> entre les lignes <code>━━━━</code></li>
+                <li><strong>Collez</strong> dans la zone ci-dessous</li>
+                <li><strong>Cliquez sur "Convertir"</strong></li>
+                <li><strong>Téléchargez</strong> le fichier JSON généré</li>
+            </ol>
+        </div>
+
+        <!-- Zone de conversion -->
+        <div class="bg-white rounded-xl shadow-xl p-8 mb-6">
+            <label class="block text-sm font-bold text-slate-700 mb-3 uppercase tracking-wide">
+                📋 Collez le contenu de l'email ici :
+            </label>
+            <textarea 
+                id="email-content" 
+                rows="15" 
+                class="w-full border-2 border-slate-300 rounded-lg p-4 font-mono text-xs focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
+                placeholder='Exemple :
+
+{
+  "dossier": "202601-NEURONES-001",
+  "signer": {
+    "id": 1737031234567.89,
+    "name": "Jean Dupont",
+    "role": "Associé Senior",
+    "pin": "1234",
+    "signed": true,
+    "decision": "Validé",
+    "comment": "Aucun conflit",
+    "date": "15/01/2026 à 14:32:18",
+    "hash": "SEC-A7B9C2"
+  },
+  "exportDate": "2026-01-15T13:32:18.456Z"
+}'></textarea>
+
+            <div class="mt-4 flex gap-3">
+                <button 
+                    onclick="convertToJson()" 
+                    class="bg-blue-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-blue-700 shadow-lg transition flex items-center gap-2 text-sm uppercase tracking-wide">
+                    <span>🔄</span> Convertir en JSON
+                </button>
+                
+                <button 
+                    onclick="clearAll()" 
+                    class="bg-slate-200 text-slate-700 px-6 py-3 rounded-lg font-semibold hover:bg-slate-300 transition text-sm">
+                    🗑️ Effacer
+                </button>
+            </div>
+        </div>
+
+        <!-- Zone de résultat -->
+        <div id="result-zone" class="hidden bg-emerald-50 border-2 border-emerald-400 rounded-xl p-8">
+            <h3 class="font-bold text-emerald-900 mb-4 flex items-center gap-2 text-lg">
+                <span>✅</span> Fichier JSON prêt !
+            </h3>
+            
+            <div class="bg-white rounded-lg p-4 mb-4 border border-emerald-200">
+                <p class="text-sm text-slate-600 mb-2">📄 <strong>Nom du fichier :</strong></p>
+                <p id="filename-display" class="font-mono text-sm text-blue-600 font-bold"></p>
+            </div>
+
+            <div class="bg-white rounded-lg p-4 mb-4 border border-emerald-200">
+                <p class="text-sm text-slate-600 mb-2">👤 <strong>Signataire :</strong></p>
+                <p id="signer-display" class="font-semibold text-slate-800"></p>
+            </div>
+
+            <div class="bg-white rounded-lg p-4 mb-4 border border-emerald-200">
+                <p class="text-sm text-slate-600 mb-2">✅ <strong>Décision :</strong></p>
+                <p id="decision-display" class="font-bold text-lg"></p>
+            </div>
+
+            <div class="bg-white rounded-lg p-4 mb-4 border border-emerald-200 max-h-60 overflow-y-auto">
+                <p class="text-sm text-slate-600 mb-2">📝 <strong>Aperçu JSON :</strong></p>
+                <pre id="json-preview" class="font-mono text-xs text-slate-700 whitespace-pre-wrap"></pre>
+            </div>
+
+            <button 
+                onclick="downloadJson()" 
+                class="w-full bg-emerald-600 text-white px-8 py-4 rounded-lg font-black hover:bg-emerald-700 shadow-xl transition flex items-center justify-center gap-3 text-base uppercase tracking-widest">
+                <span class="text-2xl">💾</span> Télécharger le fichier JSON
+            </button>
+        </div>
+
+        <!-- Zone d'erreur -->
+        <div id="error-zone" class="hidden bg-red-50 border-2 border-red-400 rounded-xl p-6">
+            <h3 class="font-bold text-red-900 mb-3 flex items-center gap-2">
+                <span class="text-xl">⚠️</span> Erreur de conversion
+            </h3>
+            <p id="error-message" class="text-red-700 text-sm"></p>
+            
+            <div class="mt-4 bg-white rounded-lg p-4 border border-red-200">
+                <p class="text-xs text-slate-600 font-semibold mb-2">💡 Conseils :</p>
+                <ul class="text-xs text-slate-700 space-y-1 list-disc list-inside">
+                    <li>Vérifiez que vous avez bien copié le JSON entre les lignes ━━━━</li>
+                    <li>Le JSON doit commencer par <code>{</code> et finir par <code>}</code></li>
+                    <li>Ne copiez pas les lignes de texte avant/après le JSON</li>
+                    <li>Assurez-vous qu'il n'y a pas de caractères spéciaux ajoutés</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="mt-8 text-center text-xs text-slate-400">
+            <p>BEEPBEEP OFFICE Security Engine © 2025 - Conflict Check System</p>
+        </div>
+    </div>
+
+    <script>
+        let currentJsonData = null;
+        let currentFileName = "";
+
+        function convertToJson() {
+            const content = document.getElementById('email-content').value.trim();
+            
+            // Masquer les zones de résultat/erreur
+            document.getElementById('result-zone').classList.add('hidden');
+            document.getElementById('error-zone').classList.add('hidden');
+
+            if (!content) {
+                showError("Aucun contenu détecté. Veuillez coller le JSON depuis l'email.");
+                return;
+            }
+
+            try {
+                // Nettoyer le contenu (enlever les espaces en trop, etc.)
+                let cleanedContent = content.trim();
+                
+                // Essayer de trouver le JSON s'il est entouré de texte
+                const jsonMatch = cleanedContent.match(/\{[\s\S]*\}/);
+                if (jsonMatch) {
+                    cleanedContent = jsonMatch[0];
+                }
+
+                // Parser le JSON
+                const jsonData = JSON.parse(cleanedContent);
+
+                // Valider la structure
+                if (!jsonData.dossier || !jsonData.signer) {
+                    throw new Error("Structure JSON invalide : 'dossier' et 'signer' sont requis");
+                }
+
+                // Stocker les données
+                currentJsonData = jsonData;
+                currentFileName = `signature_${jsonData.dossier}_${jsonData.signer.name.replace(/\s+/g, '_')}.json`;
+
+                // Afficher le résultat
+                showSuccess(jsonData);
+
+            } catch (error) {
+                showError(`Impossible de parser le JSON : ${error.message}`);
+            }
+        }
+
+        function showSuccess(data) {
+            document.getElementById('result-zone').classList.remove('hidden');
+            
+            // Afficher les informations
+            document.getElementById('filename-display').textContent = currentFileName;
+            document.getElementById('signer-display').textContent = data.signer.name + " (" + data.signer.role + ")";
+            
+            const decisionEl = document.getElementById('decision-display');
+            decisionEl.textContent = data.signer.decision;
+            decisionEl.className = data.signer.decision === 'Validé' 
+                ? 'font-bold text-lg text-emerald-600' 
+                : 'font-bold text-lg text-red-600';
+            
+            document.getElementById('json-preview').textContent = JSON.stringify(data, null, 2);
+
+            // Scroller vers le résultat
+            document.getElementById('result-zone').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function showError(message) {
+            document.getElementById('error-zone').classList.remove('hidden');
+            document.getElementById('error-message').textContent = message;
+            document.getElementById('error-zone').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function downloadJson() {
+            if (!currentJsonData) {
+                alert("Aucune donnée à télécharger");
+                return;
+            }
+
+            const jsonStr = JSON.stringify(currentJsonData, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = currentFileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+
+            alert(`✅ Fichier téléchargé !\n\n📁 ${currentFileName}\n\nVous pouvez maintenant l'importer dans le dossier Conflict Check.`);
+        }
+
+        function clearAll() {
+            document.getElementById('email-content').value = '';
+            document.getElementById('result-zone').classList.add('hidden');
+            document.getElementById('error-zone').classList.add('hidden');
+            currentJsonData = null;
+            currentFileName = "";
+        }
+
+        // Exemple au chargement
+        window.onload = function() {
+            const exampleJson = `{
+  "dossier": "202601-NEURONES-001",
+  "signer": {
+    "id": 1737031234567.89,
+    "name": "Jean Dupont",
+    "role": "Associé Senior",
+    "pin": "1234",
+    "signed": true,
+    "decision": "Validé",
+    "comment": "Aucun conflit identifié",
+    "date": "15/01/2026 à 14:32:18",
+    "hash": "SEC-A7B9C2"
+  },
+  "exportDate": "2026-01-15T13:32:18.456Z"
+}`;
+            // Pré-remplir avec un exemple (vous pouvez commenter cette ligne)
+            // document.getElementById('email-content').value = exampleJson;
+        };
+    </script>
+</body>
+</html>
